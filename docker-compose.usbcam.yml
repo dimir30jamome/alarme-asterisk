@@ -1,0 +1,8 @@
+# Ajouté automatiquement par ./alarme.sh quand CAMERA_SOURCE=usb dans .env
+# Donne au conteneur motion l'accès à la webcam USB
+services:
+  motion:
+    devices:
+      - "${VIDEO_DEVICE:-/dev/video0}:${VIDEO_DEVICE:-/dev/video0}"
+    group_add:
+      - video

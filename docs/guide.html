@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide d'installation – Alarme Asterisk</title>
+<meta name="claude:search" content="Assistant d'installation pas à pas, en français, pour un système d'alarme Asterisk avec webcam sous Docker dans une VM Ubuntu. Chaque étape donne les commandes à copier, les lignes de configuration à changer et les vérifications à cocher, avec des boutons Précédent et Suivant. Les commandes se remplissent avec les paramètres saisis (IP, poste SIP, e-mail). Ressemble à un assistant de configuration ou à un tutoriel interactif.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--soft:light-dark(#5b5f6b,#a3a6b8);--line:light-dark(#e3e5ec,#262838);--panel:light-dark(#f5f6fa,#151726);--blue:light-dark(#1d2bd8,#8d97ff);--blue-bg:light-dark(#eceefe,#1b1e3d);--code:#10121d;--ok:light-dark(#127a3f,#5fd38f);--warn:light-dark(#8a5a00,#f2c46b);--warn-bg:light-dark(#fff6e0,#2a2312)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+a{color:var(--blue)}
+code,pre{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff;padding:22px 16px 0}
+:root[data-theme=dark] .top{background:#141a6b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .top{background:#141a6b}}
+.top-in{max-width:1240px;margin:0 auto}
+.top p{margin:0 0 4px;font-size:14px;opacity:.85}
+.top h1{font-size:clamp(30px,5vw,46px)}
+.prog{display:flex;align-items:center;gap:14px;padding:16px 0 18px;font-size:14px}
+.bar{flex:1;height:6px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
+.bar span{display:block;height:100%;background:#fff;width:0;transition:width .3s}
+</style>
+<header class="top">
+  <div class="top-in">
+    <p>Projet 5 · Asterisk, PHP, MySQL, gammu, Motion, Docker</p>
+    <h1>Installer le système d'alarme, étape par étape</h1>
+    <div class="prog"><div class="bar"><span id="barre"></span></div><span id="compteur">Étape 1</span></div>
+  </div>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 120px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:32px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:12px}}
+.menu{position:sticky;top:16px;align-self:start}
+.menu ol{list-style:none;margin:0;padding:0}
+.menu button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;padding:9px 10px;border-radius:8px;color:var(--soft);cursor:pointer;font-size:15px;min-height:40px;align-items:center}
+.menu button:hover{background:var(--panel)}
+.menu button.on{background:var(--blue-bg);color:var(--ink);font-weight:600}
+.menu .n{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:600}
+.menu button.done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.menu button.on .n{border-color:var(--blue);color:var(--blue)}
+details.menu-mob{display:none}
+@media(max-width:900px){.menu{display:none}details.menu-mob{display:block;border:1px solid var(--line);border-radius:10px;padding:4px 10px}details.menu-mob summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}details.menu-mob .menu{display:block;position:static;padding-bottom:8px}}
+</style>
+<div class="wrap">
+  <aside><nav class="menu" id="menu" aria-label="Étapes"></nav>
+    <details class="menu-mob"><summary>Toutes les étapes</summary><nav class="menu" id="menu2" aria-label="Étapes"></nav></details>
+  </aside>
+
+<style>
+.etape h2{font-size:clamp(28px,4vw,40px);margin:4px 0 10px}
+.kicker{color:var(--blue);font-weight:600;font-size:14px}
+.intro{font-size:17px;color:var(--soft);max-width:68ch;margin:0 0 22px}
+.blk{margin:0 0 22px}
+.blk>p,.blk li{max-width:72ch}
+.cmd{border-radius:10px;overflow:hidden;background:var(--code);color:#e8eaf6}
+.cmd-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 6px 6px 14px;background:#1b1e30;font-size:13px;color:#aab0d6}
+.cmd-h b{color:#fff;font-weight:600}
+.cmd pre{margin:0;padding:14px 16px;font-size:14px;line-height:1.6;white-space:pre}
+.cp{background:#2b2f4a;color:#fff;border:0;border-radius:6px;padding:6px 12px;min-height:34px;cursor:pointer;font-size:13px;font-weight:600}
+.cp:hover{background:#3b4170}
+.note{font-size:14px;color:var(--soft);margin:6px 2px 0}
+mark.v{background:#ffe27a;color:#14110f;border-radius:3px;padding:0 3px}
+mark.v.vide{background:#ff9d8a}
+.inl mark.v{font-family:"JetBrains Mono",monospace;font-size:.92em}
+.env{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.env-h{padding:10px 14px;background:var(--panel);font-weight:600;font-size:14px}
+.env-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border-top:1px solid var(--line);align-items:center}
+.env-r code{font-size:14px}
+.env-r small{grid-column:1/-1;color:var(--soft);font-size:14px}
+.env-r .cp{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.check{border:2px solid var(--ok);border-radius:10px;padding:12px 14px}
+.check h3,.env-h,.tip h3{margin:0}
+.check h3{font-size:15px;color:var(--ok);margin-bottom:6px}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+.check input{width:20px;height:20px;margin-top:3px;accent-color:var(--ok);flex:none}
+.tip{background:var(--blue-bg);border-radius:10px;padding:12px 16px}
+.warn{background:var(--warn-bg);border-radius:10px;padding:12px 16px;color:var(--ink)}
+.warn strong{color:var(--warn)}
+.tip p,.warn p{margin:0}
+ol.pas{padding-left:22px}ol.pas li{margin:6px 0}
+.where{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:#2b2f4a;color:#fff}
+</style>
+  <main id="contenu" aria-live="polite"><p>Chargement du guide…</p></main>
+</div>
+
+<style>
+.pied{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.pied-in{max-width:1240px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.btn{min-height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.go{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-theme=dark] .btn.go{color:#0d0e18}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.go{color:#0d0e18}}
+.btn:disabled{opacity:.4;cursor:default}
+#reste{font-size:14px;color:var(--soft);text-align:center}
+@media(max-width:600px){#reste{display:none}}
+</style>
+<div class="pied"><div class="pied-in">
+  <button class="btn" id="prec">← Précédent</button>
+  <span id="reste"></span>
+  <button class="btn go" id="suiv">Suivant →</button>
+</div></div>
+
+<style>
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.form label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.form input{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.form small{display:block;color:var(--soft);font-size:13px;margin-top:4px}
+.arch{display:grid;gap:10px}
+.arch .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel);font-size:15px}
+.box b{display:block}.box span{font-size:13px;color:var(--soft)}
+.box.d{border-color:var(--blue)}
+.fl{color:var(--blue);font-weight:700}
+table.ref{width:100%;border-collapse:collapse;font-size:15px}
+table.ref td,table.ref th{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.ref th{font-size:13px;color:var(--soft)}
+table.ref td:first-child{white-space:nowrap}
+.faq details{border:1px solid var(--line);border-radius:10px;padding:0 14px;margin-bottom:8px}
+.faq summary{min-height:46px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.faq details>div{padding-bottom:12px}
+</style>
+
+<script>
+{
+const P = [
+  ['IP_VM','IP de la VM Ubuntu','192.168.1.50','Donnée par hostname -I à l\'étape 3.'],
+  ['IP_CAM','IP du téléphone caméra','192.168.1.20','Affichée par l\'appli IP Webcam (étape 8).'],
+  ['GH_USER','Ton nom d\'utilisateur GitHub','moncompte',''],
+  ['REPO','Nom du dépôt GitHub','alarme-asterisk',''],
+  ['EMAIL','Ton adresse Gmail','moi@gmail.com','Expéditeur et destinataire des alertes.'],
+  ['NUM','Numéro qui reçoit les SMS','+221770000000','Format international.'],
+  ['POSTE','Numéro du poste SIP','1001','Entre 1000 et 1999.'],
+  ['LOGIN','Identifiant du site web','admin','']
+];
+const DEF = {REPO:'alarme-asterisk',POSTE:'1001',LOGIN:'admin'};
+
+const S = [
+{t:'Ce qu\'il te faut', i:'Avant de commencer, rassemble le matériel et les comptes. Le schéma montre le rôle de chaque conteneur Docker.', b:[
+ ['arch'],
+ ['ul',['Un PC avec 8 Go de RAM au moins, VirtualBox installé et l\'ISO d\'<b>Ubuntu 22.04 ou 24.04</b>.',
+   'Un téléphone Android qui servira de <b>caméra</b> (appli gratuite IP Webcam).',
+   'Un deuxième appareil pour le <b>softphone</b> qui reçoit l\'appel d\'alarme : un autre téléphone (Zoiper ou Linphone) ou ton PC.',
+   'Optionnel pour les SMS : une <b>clé 3G/GSM</b> (Huawei E173, E303…) avec une carte SIM qui a du crédit et <b>sans code PIN</b>.',
+   'Un compte <b>GitHub</b> (avec Codespaces) et un compte <b>Gmail</b> avec la validation en deux étapes activée.',
+   'Le fichier <b>alarme-asterisk.zip</b> téléchargé depuis la conversation.']],
+ ['tip','Tous les appareils doivent être sur le <b>même réseau Wi-Fi</b> que le PC qui fait tourner la VM.']
+]},
+{t:'Tes paramètres', i:'Remplis ce que tu connais déjà. Toutes les commandes du guide se remplissent avec ces valeurs (surlignées en jaune). Tu peux revenir compléter à tout moment.', b:[
+ ['form'],
+ ['tip','Les valeurs restent enregistrées dans ce navigateur uniquement. En rouge dans les commandes : une valeur encore vide.']
+]},
+{t:'Créer la VM Ubuntu', i:'La VM doit être sur le même réseau que tes téléphones : c\'est le réglage « Accès par pont ».', b:[
+ ['ol',['VirtualBox → <b>Nouvelle</b> : nom <code>alarme</code>, ISO Ubuntu, type Linux / Ubuntu 64-bit.',
+   'Mémoire <b>4096 Mo</b>, processeurs <b>2</b>, disque <b>25 Go</b>.',
+   '<b>Configuration → Réseau → Carte 1</b> : mode <b>Accès par pont</b> (Bridged), nom : ta carte Wi-Fi ou Ethernet.',
+   '<b>Configuration → USB</b> : coche le contrôleur USB 2.0 ou 3.0 (installe l\'Extension Pack VirtualBox s\'il est grisé).',
+   'Démarre la VM et installe Ubuntu. Dans le programme d\'installation, coche <b>OpenSSH server</b> s\'il est proposé.']],
+ ['cmd','Dans la VM','hostname -I','Affiche l\'IP de la VM : recopie la première dans l\'étape 2.'],
+ ['check',['L\'IP commence comme celle de ton téléphone (par exemple 192.168.1.x), et <b>pas</b> par 10.0.2.','J\'ai noté l\'IP dans l\'étape 2.']],
+ ['tip','Pour copier-coller facilement, connecte-toi à la VM depuis le terminal de ton PC (Windows : PowerShell) :'],
+ ['cmd','Sur ton PC','ssh ton_utilisateur@{IP_VM}','Remplace ton_utilisateur par le nom choisi pendant l\'installation d\'Ubuntu.']
+]},
+{t:'Installer Docker et Git', i:'Une seule fois, dans la VM.', b:[
+ ['cmd','Dans la VM','sudo apt update && sudo apt upgrade -y\nsudo apt install -y git curl nano\ncurl -fsSL https://get.docker.com | sudo sh\nsudo usermod -aG docker $USER'],
+ ['warn','<strong>Important :</strong> déconnecte-toi puis reconnecte-toi (ou tape <code>exit</code> puis refais le ssh) pour que le droit Docker soit pris en compte.'],
+ ['cmd','Dans la VM','docker run --rm hello-world\ndocker compose version'],
+ ['check',['« Hello from Docker! » s\'affiche, sans sudo.','docker compose version affiche une version v2.']]
+]},
+{t:'Mettre le projet sur GitHub', i:'On envoie le zip dans ton dépôt avec Codespaces, puis la VM le récupérera avec git.', b:[
+ ['ol',['Sur <a href="https://github.com/new">github.com/new</a> : nom <code class="inl">{REPO}</code>, coche <b>Add a README file</b>, puis <b>Create repository</b>.',
+   'Dans le dépôt : bouton vert <b>Code → Codespaces → Create codespace on main</b>.',
+   'Glisse <b>alarme-asterisk.zip</b> dans l\'explorateur de fichiers de Codespaces (panneau de gauche).',
+   'Ouvre le terminal de Codespaces (menu ☰ → Terminal → New Terminal) et tape :']],
+ ['cmd','Dans Codespaces','unzip -o alarme-asterisk.zip\nshopt -s dotglob && mv -f alarme-asterisk/* . && rmdir alarme-asterisk\nrm alarme-asterisk.zip\nchmod +x alarme.sh\ngit add . && git commit -m "Projet alarme Asterisk" && git push'],
+ ['check',['Sur la page GitHub du dépôt, je vois alarme.sh, docker-compose.yml, asterisk/, motion/, web/.','Le fichier .env.example est présent (et pas de fichier .env).']],
+ ['tip','Pour la suite, tu peux modifier le code dans Codespaces, faire <code>git push</code>, puis <code>./alarme.sh update</code> dans la VM.']
+]},
+{t:'Récupérer le projet dans la VM', i:'On clone le dépôt dans le dossier ~/alarme.', b:[
+ ['cmd','Dans la VM','git clone https://github.com/{GH_USER}/{REPO}.git ~/alarme\ncd ~/alarme\nchmod +x alarme.sh\n./alarme.sh help'],
+ ['tip','<b>Dépôt privé ?</b> Quand git demande le mot de passe, colle un <b>token</b> : GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens, accès <i>Contents : Read</i> sur ce dépôt.'],
+ ['check',['./alarme.sh help affiche la liste des commandes.']],
+ ['tip','Dans toute la suite, les commandes se tapent dans le dossier <code>~/alarme</code> (tape <code>cd ~/alarme</code> après chaque connexion).']
+]},
+{t:'Configurer le fichier .env', i:'init crée le fichier .env et génère les mots de passe internes. Tu modifies ensuite seulement les lignes ci-dessous.', b:[
+ ['cmd','Dans la VM','./alarme.sh init\nnano .env'],
+ ['env',[['CAMERA_URL','http://{IP_CAM}:8080/video','Adresse du flux du téléphone caméra.'],
+   ['CALL_TARGETS','{POSTE}','Poste(s) appelé(s) lors d\'une alerte (séparés par des virgules).'],
+   ['SMTP_USER','{EMAIL}','Ton adresse Gmail.'],
+   ['MAIL_FROM','{EMAIL}',''],
+   ['MAIL_TO','{EMAIL}','Qui reçoit les e-mails d\'alerte.'],
+   ['SMS_TARGETS','{NUM}','Qui reçoit les SMS (étape 13).']]],
+ ['tip','Dans nano : modifie les lignes, puis <b>Ctrl+O</b>, <b>Entrée</b> pour enregistrer et <b>Ctrl+X</b> pour quitter. SMTP_PASS et GSM_ENABLED se règlent aux étapes 12 et 13.'],
+ ['warn','<strong>Ne publie jamais .env sur GitHub :</strong> il contient tes mots de passe. Il est déjà exclu par .gitignore.'],
+ ['check',['Les lignes ci-dessus sont modifiées et le fichier est enregistré.']]
+]},
+{t:'Préparer le téléphone caméra', i:'Le téléphone filme et envoie la vidéo à Motion par le Wi-Fi.', b:[
+ ['ol',['Installe <b>IP Webcam</b> (Pavel Khlebovich) depuis le Play Store.',
+   'Connecte le téléphone au même Wi-Fi que la VM.',
+   'Dans l\'appli : <b>Préférences vidéo → Résolution vidéo → 640x480</b>.',
+   'Tout en bas : <b>Démarrer le serveur</b>. L\'adresse affichée (http://192.168.x.x:8080) donne l\'IP à mettre dans l\'étape 2.']],
+ ['cmd','Dans la VM','curl -s -o /dev/null -m 4 -w "%{http_code}\\n" http://{IP_CAM}:8080/video','Doit afficher 200.'],
+ ['check',['La commande affiche 200.','Dans le navigateur du PC, http://{IP_CAM}:8080 ouvre la page de la caméra.']],
+ ['tip','Laisse le téléphone branché sur le chargeur et désactive la mise en veille de l\'écran. Pour éviter que son IP change, réserve-la dans ta box (bail DHCP statique).'],
+ ['tip','<b>Webcam USB à la place ?</b> VirtualBox : Périphériques → Webcams → coche la webcam. Puis dans .env : <code>CAMERA_SOURCE=usb</code> et vérifie avec <code>ls /dev/video*</code>.']
+]},
+{t:'Vérifier et lancer', i:'check repère les problèmes avant le démarrage ; start construit les 4 conteneurs.', b:[
+ ['cmd','Dans la VM','./alarme.sh check'],
+ ['check',['Toutes les lignes sont vertes (les infos jaunes sur l\'e-mail et les SMS sont normales pour l\'instant).']],
+ ['cmd','Dans la VM','./alarme.sh start','La première fois : 5 à 10 minutes (téléchargement et construction des images).'],
+ ['cmd','Dans la VM','./alarme.sh status'],
+ ['check',['« Système démarré » s\'affiche.','status montre mysql, web, motion et asterisk à l\'état running / Up.','http://{IP_VM} affiche la page de connexion.','http://{IP_VM}:8081 affiche la vidéo en direct.']],
+ ['tip','En cas d\'erreur : <code>./alarme.sh logs web</code> (ou motion, asterisk, mysql) pour lire les journaux, Ctrl+C pour quitter.']
+]},
+{t:'Créer les comptes', i:'Deux types de comptes, chacun créé en une commande : le compte du site web et le compte SIP du softphone.', b:[
+ ['p','<b>1. Compte du site web</b> : le mot de passe est demandé deux fois (il ne s\'affiche pas pendant la saisie).'],
+ ['cmd','Dans la VM','./alarme.sh add-user {LOGIN} "Ton nom"'],
+ ['p','Compte en lecture seule (par exemple pour le professeur) : il voit les statistiques mais ne peut pas lancer de test.'],
+ ['cmd','Dans la VM','./alarme.sh add-user prof "Professeur" lecteur'],
+ ['p','<b>2. Compte SIP du softphone</b> : le mot de passe est généré et affiché une seule fois, avec tous les réglages.'],
+ ['cmd','Dans la VM','./alarme.sh add-sip {POSTE} "Mon téléphone"'],
+ ['check',['« Compte web créé » s\'affiche.','J\'ai noté le mot de passe SIP affiché.','Je me connecte sur http://{IP_VM} avec mon identifiant.']],
+ ['p','Autres commandes utiles :'],
+ ['cmd','Dans la VM','./alarme.sh list-users          # liste les comptes du site\n./alarme.sh passwd {LOGIN}       # change un mot de passe\n./alarme.sh del-user prof        # supprime un compte\n./alarme.sh list-sip             # liste les postes SIP\n./alarme.sh del-sip 1002         # supprime un poste']
+]},
+{t:'Configurer le softphone', i:'Le softphone reçoit l\'appel d\'alarme. Installe Zoiper ou Linphone sur ton deuxième téléphone (ou ton PC), connecté au même Wi-Fi.', b:[
+ ['env',[['Nom d\'utilisateur','{POSTE}',''],['Mot de passe','(celui affiché par add-sip)',''],['Domaine / serveur','{IP_VM}',''],['Transport / port','UDP / 5060','']]],
+ ['ol',['<b>Linphone</b> : Assistant → Utiliser un compte SIP → remplis les champs ci-dessus, transport UDP.',
+   '<b>Zoiper</b> : à la connexion, mets <code class="inl">{POSTE}@{IP_VM}</code> et le mot de passe, ignore le choix d\'opérateur (Skip), puis choisis UDP.',
+   'Sur Android, désactive l\'<b>optimisation de la batterie</b> pour l\'appli, sinon elle ne sonne pas en arrière-plan.']],
+ ['cmd','Dans la VM','./alarme.sh list-sip','Le poste doit apparaître dans « Connectés en ce moment ».'],
+ ['p','Depuis le softphone, compose <b>600</b> : tu dois t\'entendre en écho. Compose <b>700</b> pour écouter le message d\'alarme. Puis fais sonner le softphone depuis la VM :'],
+ ['cmd','Dans la VM','./alarme.sh test-call {POSTE}'],
+ ['check',['Le softphone est connecté (pastille verte dans l\'appli).','Le 600 renvoie ma voix.','test-call fait sonner « ALARME » et affiche ✔ décroché quand je réponds.']],
+ ['tip','<b>Message vocal personnalisé (optionnel)</b> : enregistre un message (par exemple « Alerte, intrusion détectée »), copie-le dans <code>asterisk/sounds/message.wav</code>, puis convertis-le :'],
+ ['cmd','Dans la VM','docker compose exec asterisk sox /var/lib/asterisk/sounds/custom/message.wav -r 8000 -c 1 -b 16 /var/lib/asterisk/sounds/custom/alarme.wav']
+]},
+{t:'Configurer l\'e-mail (Gmail)', i:'Gmail refuse ton mot de passe normal : il faut un mot de passe d\'application.', b:[
+ ['ol',['Active la <b>validation en deux étapes</b> sur ton compte Google.',
+   'Va sur <a href="https://myaccount.google.com/apppasswords">myaccount.google.com/apppasswords</a>, crée un mot de passe nommé « Alarme ».',
+   'Copie les 16 lettres affichées.']],
+ ['cmd','Dans la VM','nano .env'],
+ ['env',[['SMTP_PASS','abcdefghijklmnop','Les 16 lettres, sans espaces.']]],
+ ['cmd','Dans la VM','./alarme.sh restart\n./alarme.sh test-mail'],
+ ['check',['test-mail affiche ✔.','L\'e-mail est arrivé dans {EMAIL} (regarde aussi dans Spam).']]
+]},
+{t:'Configurer les SMS (gammu)', i:'Cette étape demande une clé 3G/GSM. Sans clé, laisse GSM_ENABLED=0 : tout le reste fonctionne et les SMS apparaissent « Désactivé » dans les statistiques.', b:[
+ ['ol',['Mets la carte SIM dans un téléphone et <b>désactive son code PIN</b>, puis mets-la dans la clé.',
+   'Branche la clé sur le PC, puis VirtualBox : <b>Périphériques → USB → coche la clé</b>.']],
+ ['cmd','Dans la VM','lsusb\nls /dev/ttyUSB*','La clé doit apparaître, avec un ou plusieurs ports /dev/ttyUSB.'],
+ ['tip','Aucun /dev/ttyUSB ? La clé est vue comme un CD-ROM : <code>sudo apt install -y usb-modeswitch</code>, puis débranche et rebranche la clé.'],
+ ['cmd','Dans la VM','./alarme.sh gsm-detect','gammu interroge la clé et affiche son fabricant et son modèle.'],
+ ['p','Si /dev/ttyUSB0 ne répond pas, essaie /dev/ttyUSB1 ou /dev/ttyUSB2 dans GSM_DEVICE. Quand la clé répond, active les SMS :'],
+ ['cmd','Dans la VM','nano .env'],
+ ['env',[['GSM_ENABLED','1',''],['GSM_DEVICE','/dev/ttyUSB0','Le port qui a répondu.']]],
+ ['cmd','Dans la VM','./alarme.sh restart\n./alarme.sh test-sms {NUM}'],
+ ['check',['gsm-detect affiche « Clé GSM reconnue ».','Le SMS de test est reçu sur {NUM}.']]
+]},
+{t:'Tester l\'alarme complète', i:'D\'abord un test sans caméra, puis un vrai mouvement devant la caméra.', b:[
+ ['cmd','Dans la VM','./alarme.sh test-alert','Appel, SMS et e-mail en même temps (jusqu\'à 45 s si personne ne décroche).'],
+ ['p','Maintenant, suis les journaux de Motion et passe la main devant la caméra :'],
+ ['cmd','Dans la VM','./alarme.sh logs motion'],
+ ['check',['Les journaux affichent « Mouvement détecté ».','Le softphone sonne, le SMS et l\'e-mail arrivent.','L\'alerte apparaît dans le tableau de bord, avec l\'image.']],
+ ['p','Pour régler la sensibilité, modifie .env puis <code>./alarme.sh restart</code> :'],
+ ['env',[['MOTION_THRESHOLD','1500','Pixels changés pour déclencher : plus petit = plus sensible.'],
+   ['EVENT_GAP','30','Secondes de calme avant de terminer un événement.'],
+   ['ALERT_COOLDOWN','60','Délai minimum entre deux appels/SMS/e-mails (anti-rafale).']]]
+]},
+{t:'Utiliser le site de statistiques', i:'Connecte-toi sur http://{IP_VM}. Voici ce que montre chaque partie.', b:[
+ ['ul',['<b>En haut</b> : le nombre d\'alertes sur la période choisie (7, 30, 90 ou 365 jours) et l\'heure du pic d\'activité.',
+   '<b>Chiffres clés</b> : alertes du jour, total et évolution par rapport à la période précédente, <b>taux d\'alerte</b> (alertes par jour) et part des détections notifiées.',
+   '<b>Graphiques</b> : alertes par jour et répartition par heure.',
+   '<b>Réussite des notifications</b> : pourcentage d\'appels, de SMS et d\'e-mails réussis.',
+   '<b>Caméra en direct</b> : lien vers le flux et bouton « Tester l\'alarme » (comptes admin seulement).',
+   '<b>Historique</b> : toutes les alertes filtrées par date, avec image et détail de chaque envoi.']],
+ ['tip','Les alertes de test sont visibles dans l\'historique (case « inclure les tests ») mais ne comptent pas dans les statistiques.'],
+ ['cmd','Dans la VM','./alarme.sh stats     # résumé rapide dans le terminal\n./alarme.sh backup    # sauvegarde de la base dans backups/'],
+ ['check',['Je me connecte et je vois mes alertes de test dans l\'historique.','Après un vrai mouvement, les graphiques se remplissent.']]
+]},
+{t:'Commandes et dépannage', i:'La liste complète des commandes, puis les problèmes les plus fréquents.', b:[
+ ['ref'],
+ ['faq']
+]}
+];
+
+const REF = [
+ ['init','Crée .env et génère les mots de passe'],['check','Vérifie Docker, .env, caméra et clé GSM'],
+ ['start / stop / restart','Démarre, arrête, redémarre (restart relit .env)'],['status','État des conteneurs et postes SIP connectés'],
+ ['logs [service]','Journaux de web, motion, asterisk ou mysql'],['update','git pull puis reconstruit'],
+ ['add-user login "Nom" [lecteur]','Crée un compte du site'],['passwd login','Change un mot de passe'],
+ ['del-user login / list-users','Supprime / liste les comptes du site'],['add-sip 1001 "Nom"','Crée un poste SIP et affiche ses réglages'],
+ ['del-sip 1001 / list-sip','Supprime / liste les postes SIP'],['test-call [1001]','Fait sonner un poste'],
+ ['test-sms [+221…]','Envoie un SMS de test'],['test-mail','Envoie un e-mail de test'],
+ ['test-alert','Alerte complète de test'],['gsm-detect','Détecte la clé GSM'],
+ ['stats','Résumé des alertes'],['backup','Sauvegarde la base'],['asterisk','Console Asterisk (quit pour sortir)']
+];
+
+const FAQ = [
+ ['L\'IP de la VM commence par 10.0.2.','La carte réseau est en NAT. VM éteinte : Configuration → Réseau → Accès par pont, puis redémarre la VM.'],
+ ['Le softphone ne se connecte pas','Vérifie que le téléphone est sur le même Wi-Fi, que le domaine est bien {IP_VM} et le transport UDP. Regarde <code>./alarme.sh logs asterisk</code>. Si le pare-feu ufw est actif, ouvre les ports ci-dessous.'],
+ ['L\'appel sonne mais pas de son','Ce sont les ports audio RTP (UDP 10000 à 10200). Avec ufw : <code>sudo ufw allow 5060/udp</code> et <code>sudo ufw allow 10000:10200/udp</code>.'],
+ ['« Connexion AMI impossible »','Asterisk n\'est pas démarré (<code>./alarme.sh status</code>) ou ufw bloque Docker : <code>sudo ufw allow from 172.16.0.0/12 to any port 5038 proto tcp</code>.'],
+ ['Caméra injoignable','L\'appli IP Webcam doit être ouverte avec le serveur démarré, et l\'IP du téléphone a pu changer : corrige CAMERA_URL dans .env puis <code>./alarme.sh restart</code>.'],
+ ['Trop ou pas assez d\'alertes','Ajuste MOTION_THRESHOLD (plus petit = plus sensible) et ALERT_COOLDOWN dans .env, puis <code>./alarme.sh restart</code>. Évite de filmer une fenêtre ou un écran.'],
+ ['E-mail : « SMTP Error: Could not authenticate »','Utilise un mot de passe d\'application Gmail (étape 12), écrit sans espaces dans SMTP_PASS, puis <code>./alarme.sh restart</code>.'],
+ ['SMS : gammu ne répond pas','Essaie un autre port (/dev/ttyUSB1, /dev/ttyUSB2), vérifie que le PIN de la SIM est désactivé, ou mets <code>GSM_CONNECTION=at115200</code>.'],
+ ['Le port 80 est déjà utilisé','Mets <code>WEB_PORT=8080</code> dans .env, puis <code>./alarme.sh restart</code> : le site sera sur http://{IP_VM}:8080.'],
+ ['Tout effacer et recommencer','<code>docker compose down -v</code> supprime les conteneurs <b>et la base de données</b>. Ensuite <code>./alarme.sh start</code> et recrée les comptes.']
+];
+
+const KEY = 'guide-alarme-v1';
+let st = {p:{...DEF}, c:{}, s:0};
+try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v) st = {p:{...DEF, ...v.p}, c:v.c || {}, s:v.s || 0}; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const label = k => (P.find(x => x[0] === k) || [k,k,k])[2];
+// Texte d'affichage : valeurs surlignées
+const fill = (s, isHtml) => {
+  const parts = String(s).split(/(\{[A-Z_]+\})/);
+  return parts.map(p => {
+    const m = p.match(/^\{([A-Z_]+)\}$/);
+    if (m && P.some(x => x[0] === m[1])) {
+      const v = st.p[m[1]];
+      return v ? '<mark class="v">' + esc(v) + '</mark>' : '<mark class="v vide">' + esc(label(m[1])) + '</mark>';
+    }
+    return isHtml ? p : esc(p);
+  }).join('');
+};
+// Texte copié : valeurs brutes
+const raw = s => String(s).replace(/\{([A-Z_]+)\}/g, (a, k) => P.some(x => x[0] === k) ? (st.p[k] || label(k)) : a);
+
+let copies = [];
+const copyBtn = (txt, lbl) => { copies.push(txt); return '<button class="cp" data-cp="' + (copies.length - 1) + '">' + (lbl || 'Copier') + '</button>'; };
+
+function bloc(b, si, bi) {
+  const [type, a, c, d] = b;
+  if (type === 'p') return '<p>' + fill(a, true) + '</p>';
+  if (type === 'ul' || type === 'ol') return '<' + (type === 'ol' ? 'ol class="pas"' : 'ul') + '>' + a.map(x => '<li>' + fill(x, true) + '</li>').join('') + '</' + type + '>';
+  if (type === 'tip') return '<div class="tip"><p>' + fill(a, true) + '</p></div>';
+  if (type === 'warn') return '<div class="warn"><p>' + fill(a, true) + '</p></div>';
+  if (type === 'cmd') return '<div class="cmd"><div class="cmd-h"><span><b>' + esc(a) + '</b> · à taper</span>' + copyBtn(raw(c)) + '</div><pre><code>' + fill(c) + '</code></pre></div>' + (d ? '<p class="note">' + fill(d, true) + '</p>' : '');
+  if (type === 'env') return '<div class="env"><div class="env-h">À changer</div>' + a.map(([k, v, e]) => {
+      const isKey = /^[A-Z_]+$/.test(k);
+      const line = isKey ? k + '=' + v : v;
+      return '<div class="env-r"><code>' + (isKey ? esc(k) + '=' : esc(k) + ' : ') + fill(v) + '</code>' + copyBtn(raw(line)) + (e ? '<small>' + fill(e, true) + '</small>' : '') + '</div>';
+    }).join('') + '</div>';
+  if (type === 'check') return '<div class="check"><h3>À valider avant de passer à la suite</h3>' + a.map((x, i) => {
+      const id = si + '-' + bi + '-' + i;
+      return '<label><input type="checkbox" data-ck="' + id + '"' + (st.c[id] ? ' checked' : '') + '><span>' + fill(x, true) + '</span></label>';
+    }).join('') + '</div>';
+  if (type === 'form') return '<div class="form">' + P.map(([k, l, ph, h]) =>
+      '<div><label for="f-' + k + '">' + esc(l) + '</label><input id="f-' + k + '" data-p="' + k + '" value="' + esc(st.p[k] || '') + '" placeholder="' + esc(ph) + '" autocomplete="off">' + (h ? '<small>' + esc(h) + '</small>' : '') + '</div>').join('') + '</div>';
+  if (type === 'arch') return '<div class="arch">' +
+      '<div class="row"><div class="box"><b>Téléphone caméra</b><span>IP Webcam</span></div><span class="fl">→ vidéo →</span><div class="box d"><b>motion</b><span>détecte le mouvement</span></div><span class="fl">→</span><div class="box d"><b>web</b><span>PHP / Apache</span></div><span class="fl">↔</span><div class="box d"><b>mysql</b><span>alertes, comptes</span></div></div>' +
+      '<div class="row"><span class="fl">web →</span><div class="box d"><b>asterisk</b><span>appel SIP</span></div><span class="fl">→</span><div class="box"><b>Softphone</b><span>Zoiper / Linphone</span></div></div>' +
+      '<div class="row"><span class="fl">web →</span><div class="box"><b>gammu + clé GSM</b><span>SMS</span></div><span class="fl">web →</span><div class="box"><b>Gmail SMTP</b><span>e-mail</span></div></div>' +
+      '<p class="note">En bleu : les 4 conteneurs Docker lancés par ./alarme.sh start.</p></div>';
+  if (type === 'ref') return '<div class="scroll"><table class="ref"><thead><tr><th>./alarme.sh …</th><th>Rôle</th></tr></thead><tbody>' + REF.map(([c, r]) => '<tr><td><code>' + esc(c) + '</code></td><td>' + esc(r) + '</td></tr>').join('') + '</tbody></table></div>';
+  if (type === 'faq') return '<div class="faq">' + FAQ.map(([q, r]) => '<details><summary>' + esc(q) + '</summary><div>' + fill(r, true) + '</div></details>').join('') + '</div>';
+  return '';
+}
+
+const restants = i => {
+  let n = 0, t = 0;
+  S[i].b.forEach((b, bi) => { if (b[0] === 'check') b[1].forEach((x, k) => { t++; if (st.c[i + '-' + bi + '-' + k]) n++; }); });
+  return [n, t];
+};
+
+function menu() {
+  const html = '<ol>' + S.map((s, i) => {
+    const [n, t] = restants(i);
+    const done = t ? n === t : i < st.s;
+    return '<li><button data-go="' + i + '" class="' + (i === st.s ? 'on ' : '') + (done ? 'done' : '') + '"' + (i === st.s ? ' aria-current="step"' : '') + '><span class="n">' + (done ? '✓' : i + 1) + '</span>' + esc(s.t) + '</button></li>';
+  }).join('') + '</ol>';
+  document.getElementById('menu').innerHTML = html;
+  document.getElementById('menu2').innerHTML = html;
+}
+
+function pied() {
+  const [n, t] = restants(st.s);
+  document.getElementById('reste').textContent = t ? (n === t ? 'Étape validée ✓' : (t - n) + ' vérification(s) à cocher') : '';
+  document.getElementById('prec').disabled = st.s === 0;
+  const last = st.s === S.length - 1;
+  document.getElementById('suiv').textContent = last ? 'Terminé ✓' : 'Suivant →';
+  document.getElementById('suiv').disabled = last;
+}
+
+function rendre(scroll) {
+  copies = [];
+  const s = S[st.s];
+  document.getElementById('contenu').innerHTML =
+    '<article class="etape"><span class="kicker">Étape ' + (st.s + 1) + ' sur ' + S.length + '</span><h2>' + esc(s.t) + '</h2><p class="intro">' + fill(s.i, true) + '</p>' +
+    s.b.map((b, bi) => '<div class="blk">' + bloc(b, st.s, bi) + '</div>').join('') + '</article>';
+  document.getElementById('barre').style.width = ((st.s + 1) / S.length * 100) + '%';
+  document.getElementById('compteur').textContent = 'Étape ' + (st.s + 1) + ' / ' + S.length;
+  menu(); pied(); save();
+  if (location.hash !== '#etape-' + (st.s + 1)) history.replaceState(null, '', '#etape-' + (st.s + 1));
+  if (scroll) window.scrollTo({top: 0});
+}
+
+const aller = i => { st.s = Math.max(0, Math.min(S.length - 1, i)); rendre(true); };
+
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]');
+  if (g) { aller(+g.dataset.go); const d = g.closest('details'); if (d) d.open = false; return; }
+  const c = e.target.closest('[data-cp]');
+  if (c) {
+    const txt = copies[+c.dataset.cp];
+    const fini = ok => { const o = c.textContent; c.textContent = ok ? 'Copié ✓' : 'Sélectionne le texte'; setTimeout(() => c.textContent = o, 1400); };
+    try { navigator.clipboard.writeText(txt).then(() => fini(true), () => fini(false)); } catch (err) { fini(false); }
+  }
+});
+document.addEventListener('change', e => {
+  const k = e.target.dataset.ck;
+  if (k) { st.c[k] = e.target.checked; save(); menu(); pied(); }
+});
+document.addEventListener('input', e => {
+  const k = e.target.dataset.p;
+  if (k) { st.p[k] = e.target.value.trim(); save(); }
+});
+document.getElementById('prec').addEventListener('click', () => aller(st.s - 1));
+document.getElementById('suiv').addEventListener('click', () => aller(st.s + 1));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') aller(st.s + 1);
+  if (e.key === 'ArrowLeft') aller(st.s - 1);
+});
+const depuisHash = () => { const m = location.hash.match(/^#etape-(\d+)$/); if (m) { st.s = Math.max(0, Math.min(S.length - 1, m[1] - 1)); } };
+window.addEventListener('hashchange', () => { depuisHash(); rendre(true); });
+depuisHash();
+rendre(false);
+}
+</script>
+</body>
+</html>

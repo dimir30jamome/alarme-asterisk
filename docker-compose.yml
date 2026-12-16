@@ -1,0 +1,66 @@
+# Système d'alarme : Asterisk + Motion + PHP/MySQL + gammu
+# Ne lancez pas ce fichier directement : utilisez ./alarme.sh start
+# (le script ajoute automatiquement docker-compose.gsm.yml / docker-compose.usbcam.yml si besoin)
+
+name: alarme
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: ${TZ:-Africa/Dakar}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${WEB_PORT:-80}:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./web/src:/var/www/html
+      - ./web/app:/var/www/app:ro
+      - ./web/cli:/var/www/cli:ro
+      - captures:/data/captures:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  motion:
+    build: ./motion
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${STREAM_PORT:-8081}:8081"
+    volumes:
+      - captures:/captures
+    depends_on:
+      - web
+
+  asterisk:
+    build: ./asterisk
+    restart: unless-stopped
+    # Mode "host" : SIP (5060/udp) et RTP (10000-10200/udp) passent sans NAT Docker
+    network_mode: host
+    env_file: .env
+    volumes:
+      - ./asterisk/config:/etc/asterisk/alarme
+      - ./asterisk/sounds:/var/lib/asterisk/sounds/custom
+
+volumes:
+  mysql_data:
+  captures:

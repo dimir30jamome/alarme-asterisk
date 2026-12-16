@@ -1,0 +1,8 @@
+# Ajouté automatiquement par ./alarme.sh quand GSM_ENABLED=1 dans .env
+# Donne au conteneur web l'accès à la clé GSM / modem pour gammu
+services:
+  web:
+    devices:
+      - "${GSM_DEVICE:-/dev/ttyUSB0}:${GSM_DEVICE:-/dev/ttyUSB0}"
+    group_add:
+      - dialout
